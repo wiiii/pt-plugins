@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wiiii.pt.plugins.mapper.SuperBankMapper">
+
+    <resultMap type="com.wiiii.pt.plugins.entity.vo.BankDepositAndDrawnVo" id="BaseResultMap">
+        <result property="userId" column="user_id"/>
+        <result property="type" column="type"/>
+        <result property="amount" column="amount"/>
+        <result property="time" column="time"/>
+    </resultMap>
+
+    <sql id="BaseResultMap">
+        select user_id, type, amount
+    </sql>
+
+    <select id="getDepositAndDrawnRecords" resultMap="BaseResultMap">
+        select *
+        from (select user_id      as user_id,
+                     '存款'       as type,
+                     deposit_mana as amount,
+                     create_time as time
+              from t_bank_deposit
+              where user_id = #{userId}
+              union
+              select user_id as user_id, '取款' as type, drawn_mana as amount, create_time as time
+              from t_bank_drawn
+              where user_id = #{userId}) a
+        order by a.time desc
+    </select>
+
+
+    <select id="getDepositAndDrawnRecordsByPage" resultMap="BaseResultMap">
+        select *
+        from (select user_id      as user_id,
+                     '存款'       as type,
+                     deposit_mana as amount,
+                     create_time as time
+              from t_bank_deposit
+              where user_id = #{condition.userId}
+              union
+              select user_id as user_id, '取款' as type, drawn_mana as amount, create_time as time
+              from t_bank_drawn
+              where user_id = #{condition.userId}
+              ) a
+        order by a.time desc
+    </select>
+
+
+</mapper>

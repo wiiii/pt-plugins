@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wiiii.pt.plugins.mapper.PluginsTorrentsKeepStatisticsMapper">
+
+    <insert id="calculateKeepTorrentsStatistics">
+        insert into t_plugins_torrents_keep_statistics (user_id, keep_type, keep_date, keep_desc, torrent_num, torrent_size,
+                                                        create_time, update_time, is_deleted, version)
+        SELECT user_id,
+               '01',
+               #{nowDateStr},
+               CASE
+                   WHEN keeper_count BETWEEN 1 AND 5 THEN '01'
+                   WHEN keeper_count BETWEEN 6 AND 10 THEN '02'
+                   WHEN keeper_count BETWEEN 11 AND 15 THEN '03'
+                   WHEN keeper_count BETWEEN 16 AND 20 THEN '04'
+                   WHEN keeper_count > 20 THEN '05' END AS keep_desc,
+               count(0),
+               sum(torrent_size),
+               SYSDATE()                                AS create_time,
+               SYSDATE()                                AS update_time,
+               0,
+               1
+        from (SELECT user_id, keeper_count, torrent_size
+              FROM t_plugins_torrents_keep_record tkr
+                       JOIN (SELECT torrent_id, COUNT(DISTINCT user_id) AS keeper_count
+                             FROM t_plugins_torrents_keep_record
+                             GROUP BY torrent_id) torrent_keeper_count ON tkr.torrent_id = torrent_keeper_count.torrent_id
+              WHERE tkr.torrent_type = '01' and tkr.keep_date = #{nowDateStr}
+              ) res
+        group by user_id,
+                 CASE
+                     WHEN keeper_count BETWEEN 1 AND 5 THEN '01'
+                     WHEN keeper_count BETWEEN 6 AND 10 THEN '02'
+                     WHEN keeper_count BETWEEN 11 AND 15 THEN '03'
+                     WHEN keeper_count BETWEEN 16 AND 20 THEN '04'
+                     WHEN keeper_count > 20 THEN '05' END
+        union all
+        SELECT user_id,
+               '01',
+               #{nowDateStr},
+               '00'      AS range_desc,
+               count(0),
+               sum(torrent_size),
+               SYSDATE() AS create_time,
+               SYSDATE() AS update_time,
+               0,
+               1
+        from (SELECT user_id, torrent_size
+              FROM t_plugins_torrents_keep_record tkr
+                       JOIN (SELECT torrent_id, COUNT(DISTINCT user_id) AS keeper_count
+                             FROM t_plugins_torrents_keep_record
+                             GROUP BY torrent_id) torrent_keeper_count ON tkr.torrent_id = torrent_keeper_count.torrent_id
+              WHERE tkr.torrent_type = '01' and tkr.keep_date = #{nowDateStr}
+              ) res
+        group by user_id
+    </insert>
+</mapper>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wiiii.pt.plugins.mapper.PluginsTorrentsKeepRecordMapper">
+
+    <insert id="insertKeepTorrents">
+        insert into t_plugins_torrents_keep_record (user_id, torrent_id, torrent_type, torrent_size, keep_date, create_time,
+                                                    update_time,
+                                                    is_deleted, version)
+        SELECT p.userid                           AS user_id,
+               p.torrent                          AS torrent_id,
+               MAX(IF(tt.tag_id = 3, '01', '02')) AS torrent_type,
+               t.size                             AS torrent_size,
+               #{nowDateStr}                      AS keep_date,
+               SYSDATE()                          AS create_time,
+               SYSDATE()                          AS update_time,
+               0                                  AS is_deleted,
+               1                                  AS version
+        FROM peers p
+                 INNER JOIN torrents t ON p.torrent = t.id and p.seeder = 'yes'
+                 LEFT JOIN torrent_tags tt ON tt.torrent_id = t.id AND tt.tag_id = 3
+        GROUP BY p.userid, p.torrent, t.size
+    </insert>
+</mapper>
